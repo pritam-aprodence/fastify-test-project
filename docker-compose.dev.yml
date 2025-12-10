@@ -1,0 +1,69 @@
+version: "3.8"
+
+services:
+    # MySQL Database for development
+    mysql:
+        image: mysql:8.0
+        container_name: grocery-mysql-dev
+        restart: unless-stopped
+        environment:
+            MYSQL_ROOT_PASSWORD: rootpassword
+            MYSQL_DATABASE: grocery_db_dev
+            MYSQL_USER: grocery_user
+            MYSQL_PASSWORD: grocery_password
+        ports:
+            - "3307:3306"
+        volumes:
+            - mysql_dev_data:/var/lib/mysql
+        networks:
+            - grocery-network-dev
+
+    # Redis for development
+    redis:
+        image: redis:7-alpine
+        container_name: grocery-redis-dev
+        restart: unless-stopped
+        ports:
+            - "6380:6379"
+        volumes:
+            - redis_dev_data:/data
+        networks:
+            - grocery-network-dev
+
+    # Application for development
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile.dev
+        container_name: grocery-app-dev
+        restart: unless-stopped
+        ports:
+            - "3001:3000"
+        environment:
+            NODE_ENV: development
+            DB_HOST: mysql
+            DB_PORT: 3306
+            DB_NAME: grocery_db_dev
+            DB_USER: grocery_user
+            DB_PASSWORD: grocery_password
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            JWT_SECRET: dev-jwt-secret-key
+            PORT: 3000
+        depends_on:
+            - mysql
+            - redis
+        networks:
+            - grocery-network-dev
+        volumes:
+            - .:/app
+            - /app/node_modules
+        command: sh /app/scripts/dev-start.sh
+
+volumes:
+    mysql_dev_data:
+    redis_dev_data:
+
+networks:
+    grocery-network-dev:
+        driver: bridge
